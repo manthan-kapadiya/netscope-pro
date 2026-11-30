@@ -110,4 +110,4 @@ GitHub: https://github.com/manthan-kapadiya
 *NetScope Pro — Network visibility through practical cybersecurity tools.*# netscope-pro
 ## Dashboard Preview
 
-![NetScope Pro Dashboard](docs/screenshots/dashboard.png)
+![NetScope Pro Dashboard](docs/screenshots/dashboard)
