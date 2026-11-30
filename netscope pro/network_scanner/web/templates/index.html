@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetScope Pro | Accurate Network Device Identification Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">NetScope <span class="badge-pro">PRO</span></h1>
+          <p class="brand-subtitle">Enterprise Device Identification & Network Discovery</p>
+        </div>
+      </div>
+
+      <div class="network-ribbon">
+        <div class="ribbon-item">
+          <span class="ribbon-label">Interface</span>
+          <span class="ribbon-value" id="net-iface">{{ net_info.interface_name }}</span>
+        </div>
+        <div class="ribbon-item">
+          <span class="ribbon-label">Local IP</span>
+          <span class="ribbon-value mono" id="net-local-ip">{{ net_info.local_ip }}</span>
+        </div>
+        <div class="ribbon-item">
+          <span class="ribbon-label">Gateway</span>
+          <span class="ribbon-value mono" id="net-gateway">{{ net_info.gateway_ip or 'None' }}</span>
+        </div>
+        <div class="ribbon-item">
+          <span class="ribbon-label">Subnet</span>
+          <span class="ribbon-value mono" id="net-cidr">{{ net_info.network_cidr }}</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scan Control Bar -->
+    <section class="control-panel glass-card">
+      <div class="control-row">
+        <div class="input-group target-input-group">
+          <label for="target-input">Target Subnet / Range</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+              <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+              <line x1="6" y1="6" x2="6.01" y2="6"></line>
+              <line x1="6" y1="18" x2="6.01" y2="18"></line>
+            </svg>
+            <input type="text" id="target-input" value="{{ net_info.network_cidr }}" placeholder="e.g. 192.168.1.0/24 or 192.168.1.1-25">
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button id="btn-scan" class="btn btn-primary">
+            <span class="btn-spinner" id="scan-spinner"></span>
+            <svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span id="btn-scan-text">Start Network Scan</span>
+          </button>
+
+          <button id="btn-quick-scan" class="btn btn-secondary">
+            Quick Local Probe
+          </button>
+
+          <!-- Dropdown that toggles reliably on click and hover -->
+          <div class="dropdown" id="export-dropdown-wrapper">
+            <button class="btn btn-outline" id="btn-export" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Export</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="dropdown-content" id="export-menu">
+              <a href="/api/export/json" target="_blank" id="export-json-link">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                Export as JSON (.json)
+              </a>
+              <a href="/api/export/csv" target="_blank" id="export-csv-link">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                Export as CSV (.csv)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-options">
+        <label class="checkbox-label">
+          <input type="checkbox" id="chk-online" checked>
+          <span>Enable Online MAC API Fallback</span>
+        </label>
+        <div class="timeout-picker">
+          <span>Timeout:</span>
+          <select id="timeout-select">
+            <option value="1.5">1.5s (Fastest)</option>
+            <option value="2.5" selected>2.5s (Recommended)</option>
+            <option value="4.0">4.0s (Deep scan)</option>
+          </select>
+        </div>
+        <span class="status-indicator" id="status-text">Ready to scan</span>
+      </div>
+    </section>
+
+    <!-- KPI Metrics Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card glass-card">
+        <div class="kpi-icon icon-devices">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label">Active Devices</div>
+          <div class="kpi-value" id="kpi-total">0</div>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-card">
+        <div class="kpi-icon icon-vendor">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label">Identified Vendors</div>
+          <div class="kpi-value" id="kpi-vendors">0</div>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-card">
+        <div class="kpi-icon icon-random">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label">Open Service Ports</div>
+          <div class="kpi-value" id="kpi-ports">0</div>
+        </div>
+      </div>
+
+      <div class="kpi-card glass-card">
+        <div class="kpi-icon icon-user">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <div class="kpi-content">
+          <div class="kpi-label">User / Owner Accounts</div>
+          <div class="kpi-value" id="kpi-owners">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Search Toolbar -->
+    <section class="toolbar-section">
+      <div class="filter-pills" id="filter-pills">
+        <button class="pill active" data-filter="all">All Devices</button>
+        <button class="pill" data-filter="open-ports">With Open Ports</button>
+        <button class="pill" data-filter="computer">Computers</button>
+        <button class="pill" data-filter="mobile">Smartphones</button>
+        <button class="pill" data-filter="media">Smart TVs</button>
+        <button class="pill" data-filter="iot">IoT / Smart Home</button>
+        <button class="pill" data-filter="infra">Infrastructure</button>
+        <button class="pill" data-filter="printer">Printers</button>
+        <button class="pill" data-filter="random">Private MACs</button>
+      </div>
+
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="search-input" placeholder="Search IP, MAC, Brand, Hostname, Port, Owner...">
+      </div>
+    </section>
+
+    <!-- Devices Data Table -->
+    <main class="table-container glass-card">
+      <table class="devices-table">
+        <thead>
+          <tr>
+            <th width="35">#</th>
+            <th>IP Address</th>
+            <th>MAC Address & Brand / Vendor</th>
+            <th>Hostname</th>
+            <th>Device Type</th>
+            <th>Open Ports & Services</th>
+            <th>Device Owner / User</th>
+            <th width="140">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="devices-tbody">
+          <tr class="empty-state">
+            <td colspan="8">
+              <div class="empty-content">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 6v6l4 2"></path>
+                </svg>
+                <p>No active scan results yet.</p>
+                <span>Click "Start Network Scan" above to discover and identify devices on your network.</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+
+    <!-- Inspection Modal -->
+    <div class="modal-overlay" id="device-modal">
+      <div class="modal-dialog glass-card">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h2 id="modal-title">Device Inspection</h2>
+            <span class="badge" id="modal-ip-badge">192.168.1.1</span>
+          </div>
+          <button class="btn-close" id="btn-modal-close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="diag-grid">
+            <div class="diag-group">
+              <label>Hardware MAC Address</label>
+              <div class="diag-value mono" id="modal-mac">-</div>
+            </div>
+            <div class="diag-group">
+              <label>Manufacturer / Brand</label>
+              <div class="diag-value" id="modal-vendor">-</div>
+            </div>
+            <div class="diag-group">
+              <label>Vendor Source & Confidence</label>
+              <div class="diag-value" id="modal-vendor-src">-</div>
+            </div>
+            <div class="diag-group">
+              <label>Resolved Hostname</label>
+              <div class="diag-value mono" id="modal-hostname">-</div>
+            </div>
+            <div class="diag-group">
+              <label>Device Type & Role</label>
+              <div class="diag-value" id="modal-device-type">-</div>
+            </div>
+            <div class="diag-group">
+              <label>Logged-in Owner / Username</label>
+              <div class="diag-value" id="modal-owner">-</div>
+            </div>
+            <div class="diag-group" style="grid-column: span 2;">
+              <label>Open Ports & Services</label>
+              <div class="diag-value mono" id="modal-ports">-</div>
+            </div>
+            <div class="diag-group" style="grid-column: span 2;">
+              <label>Owner Source / Reason</label>
+              <div class="diag-value" id="modal-owner-reason">-</div>
+            </div>
+          </div>
+
+          <div class="methods-section">
+            <label>Identification Methods Attempted</label>
+            <div class="methods-tags" id="modal-methods"></div>
+          </div>
+
+          <div class="json-section">
+            <label>Raw JSON Record</label>
+            <pre class="json-code" id="modal-json"></pre>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="btn-copy-json">Copy JSON</button>
+          <button class="btn btn-primary" id="btn-modal-done">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Label / Brand Modal -->
+    <div class="modal-overlay" id="label-modal">
+      <div class="modal-dialog glass-card" style="max-width: 520px;">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h2>Label Device Brand & Owner</h2>
+            <span class="badge" id="label-ip-badge">192.168.1.X</span>
+          </div>
+          <button class="btn-close" id="btn-label-close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+            Assign persistent brand name, owner, and device role. Saved permanently in your local database.
+          </p>
+
+          <input type="hidden" id="label-mac-input">
+
+          <!-- Quick Brand Buttons -->
+          <div style="margin-bottom: 16px;">
+            <label style="display:block; font-size:11px; text-transform:uppercase; color:var(--text-dim); margin-bottom:6px;">Quick Presets</label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="preset-btn" data-vendor="Samsung" data-name="Samsung Galaxy" data-type="Smartphone (Samsung Galaxy)">Samsung</button>
+              <button type="button" class="preset-btn" data-vendor="Realme" data-name="Realme Phone" data-type="Smartphone (Realme)">Realme</button>
+              <button type="button" class="preset-btn" data-vendor="Apple" data-name="Apple iPhone" data-type="Smartphone (Apple iPhone)">iPhone</button>
+              <button type="button" class="preset-btn" data-vendor="Xiaomi" data-name="Redmi / Xiaomi" data-type="Smartphone (Xiaomi/Redmi)">Xiaomi / Redmi</button>
+              <button type="button" class="preset-btn" data-vendor="OnePlus" data-name="OnePlus Phone" data-type="Smartphone (OnePlus)">OnePlus</button>
+              <button type="button" class="preset-btn" data-vendor="HP" data-name="HP Victus Laptop" data-type="Gaming Laptop (HP Victus 15)">HP Victus</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="input-group">
+              <label for="label-vendor-input">Brand / Manufacturer</label>
+              <input type="text" id="label-vendor-input" class="form-input" placeholder="e.g. Samsung, Realme, Apple, HP">
+            </div>
+
+            <div class="input-group">
+              <label for="label-name-input">Model / Device Name</label>
+              <input type="text" id="label-name-input" class="form-input" placeholder="e.g. Samsung Galaxy S23, Realme 11 Pro, iPhone 14">
+            </div>
+
+            <div class="input-group">
+              <label for="label-owner-input">Device Owner / User</label>
+              <input type="text" id="label-owner-input" class="form-input" placeholder="e.g. Manthan, Brother, Father, Mom">
+            </div>
+
+            <div class="input-group">
+              <label for="label-type-input">Device Type</label>
+              <select id="label-type-input" class="form-input">
+                <option value="Smartphone (Mobile Device)">Smartphone (Mobile Device)</option>
+                <option value="Desktop/Laptop (Windows)">Desktop/Laptop (Windows)</option>
+                <option value="Desktop/Laptop (macOS)">Desktop/Laptop (macOS)</option>
+                <option value="Tablet (Mobile Device)">Tablet (Mobile Device)</option>
+                <option value="Smart TV / Media Player">Smart TV / Media Player</option>
+                <option value="IoT / Smart Home Device">IoT / Smart Home Device</option>
+                <option value="Network Infrastructure (Router/Gateway)">Network Infrastructure (Router/Gateway)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="btn-label-cancel">Cancel</button>
+          <button class="btn btn-primary" id="btn-label-save">Save Label</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

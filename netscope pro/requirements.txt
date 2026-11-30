@@ -1,0 +1,7 @@
+# NetScope Pro - Dependencies
+manuf>=1.1.5
+scapy>=2.5.0
+zeroconf>=0.130.0
+python-nmap>=0.7.1
+requests>=2.31.0
+psutil>=5.9.0
